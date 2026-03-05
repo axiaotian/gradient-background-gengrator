@@ -6,7 +6,9 @@ import { Input } from '@/components/ui/input';
 import { useGradientGenerator } from '@/hooks/useGradientGenerator';
 import { colorPresets } from '@/lib/constants';
 import { colorToParam } from '@/lib/utils';
-import { Download, RefreshCw, Plus, Trash2, Palette, Sparkles, Layers, Code, Zap } from 'lucide-react';
+import { colorHarmony } from '@/lib/colorHarmony';
+import { ColorWheel } from '@/components/ui/color-wheel';
+import { Download, RefreshCw, Plus, Trash2, Palette, Sparkles, Layers, Code, Zap, CircleDollarSign, Lightbulb } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function GradientGenerator() {
@@ -26,11 +28,22 @@ export default function GradientGenerator() {
   const [newColor, setNewColor] = useState('');
   const [apiLinkCopied, setApiLinkCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [colorMode, setColorMode] = useState<'free' | 'recommended'>('free');
+  const [harmonyType, setHarmonyType] = useState<'complementary' | 'analogous' | 'triadic'>('complementary');
+  const [baseColor, setBaseColor] = useState('#5135FF');
 
   useEffect(() => {
     setMounted(true);
     generateGradient();
   }, [generateGradient]);
+
+  // Generate recommended colors when base color or harmony type changes
+  useEffect(() => {
+    if (colorMode === 'recommended') {
+      const recommendedColors = colorHarmony[harmonyType](baseColor);
+      setColors(recommendedColors);
+    }
+  }, [baseColor, harmonyType, colorMode, setColors]);
 
   const handleColorChange = (index: number, color: string) => {
     const newColors = [...colors];
@@ -216,67 +229,145 @@ export default function GradientGenerator() {
                   <Palette className="w-5 h-5 text-primary" />
                   <h2 className="font-display font-semibold text-lg">Colors</h2>
                 </div>
-                <span className="text-xs font-mono bg-muted px-2 py-1 rounded-md text-muted-foreground">
-                  {colors.length}/8
-                </span>
-              </div>
-              
-              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                {colors.map((color, index) => (
-                  <div key={index} className="flex items-center gap-3 group">
-                    <div className="relative flex-shrink-0">
-                       <Input
-                        type="color"
-                        value={color}
-                        onChange={(e) => handleColorChange(index, e.target.value)}
-                        className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 hover:border-primary transition-colors"
-                      />
-                    </div>
-                    <Input
-                      type="text"
-                      value={color.toUpperCase()}
-                      onChange={(e) => handleColorChange(index, e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeColor(index)}
-                      disabled={colors.length <= 1}
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-
-               {colors.length < 8 && (
-                <div className="flex items-center gap-3 pt-2">
-                   <div className="relative flex-shrink-0">
-                      <Input
-                        type="color"
-                        value={newColor || '#000000'}
-                        onChange={(e) => setNewColor(e.target.value)}
-                         className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 border-dashed border-muted-foreground/30 hover:border-primary transition-colors"
-                      />
-                   </div>
-                   <Input
-                      type="text"
-                      placeholder="#000000"
-                      value={newColor.toUpperCase()}
-                      onChange={(e) => setNewColor(e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                   <Button 
-                    onClick={addColor}
-                    disabled={!newColor}
-                    className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                <div className="flex gap-2">
+                  <Button
+                    variant={colorMode === 'free' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setColorMode('free')}
+                    className="gap-1"
                   >
-                    <Plus className="w-4 h-4" />
+                    <CircleDollarSign className="w-4 h-4" />
+                    Free
+                  </Button>
+                  <Button
+                    variant={colorMode === 'recommended' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setColorMode('recommended')}
+                    className="gap-1"
+                  >
+                    <Lightbulb className="w-4 h-4" />
+                    Recommended
                   </Button>
                 </div>
-               )}
+              </div>
+              
+              {colorMode === 'free' ? (
+                <>
+                  <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                    {colors.map((color, index) => (
+                      <div key={index} className="flex items-center gap-3 group">
+                        <div className="relative flex-shrink-0">
+                           <Input
+                            type="color"
+                            value={color}
+                            onChange={(e) => handleColorChange(index, e.target.value)}
+                            className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 hover:border-primary transition-colors"
+                          />
+                        </div>
+                        <Input
+                          type="text"
+                          value={color.toUpperCase()}
+                          onChange={(e) => handleColorChange(index, e.target.value)}
+                          className="font-mono text-sm tracking-wider uppercase"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeColor(index)}
+                          disabled={colors.length <= 1}
+                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+
+                   {colors.length < 8 && (
+                    <div className="flex items-center gap-3 pt-2">
+                       <div className="relative flex-shrink-0">
+                          <Input
+                            type="color"
+                            value={newColor || '#000000'}
+                            onChange={(e) => setNewColor(e.target.value)}
+                             className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 border-dashed border-muted-foreground/30 hover:border-primary transition-colors"
+                          />
+                       </div>
+                       <Input
+                          type="text"
+                          placeholder="#000000"
+                          value={newColor.toUpperCase()}
+                          onChange={(e) => setNewColor(e.target.value)}
+                          className="font-mono text-sm tracking-wider uppercase"
+                        />
+                       <Button 
+                        onClick={addColor}
+                        disabled={!newColor}
+                        className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                   )}
+                </>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-col items-center">
+                    <ColorWheel 
+                      value={baseColor}
+                      onChange={setBaseColor}
+                      size={200}
+                      className="mb-4"
+                    />
+                    <Input
+                      type="text"
+                      value={baseColor.toUpperCase()}
+                      onChange={(e) => setBaseColor(e.target.value)}
+                      className="font-mono text-sm tracking-wider uppercase mb-4"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">Harmony Type</label>
+                    <div className="flex gap-2">
+                      <Button
+                        variant={harmonyType === 'complementary' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setHarmonyType('complementary')}
+                      >
+                        Complementary
+                      </Button>
+                      <Button
+                        variant={harmonyType === 'analogous' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setHarmonyType('analogous')}
+                      >
+                        Analogous
+                      </Button>
+                      <Button
+                        variant={harmonyType === 'triadic' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setHarmonyType('triadic')}
+                      >
+                        Triadic
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-muted-foreground">Recommended Colors</label>
+                    <div className="flex gap-2 flex-wrap">
+                      {colors.map((color, index) => (
+                        <div key={index} className="flex flex-col items-center gap-1">
+                          <div 
+                            className="w-10 h-10 rounded-full border-2 border-border cursor-pointer"
+                            style={{ backgroundColor: color }}
+                          />
+                          <span className="text-xs font-mono">{color.toUpperCase()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Presets */}
